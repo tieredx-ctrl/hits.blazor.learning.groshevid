@@ -1,0 +1,26 @@
+@namespace LearningPlatform.Client
+@using LearningPlatform.Core
+@using LearningPlatform.Web.Components.Layout
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@inject ILearningService Store
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+@if (Store is BrowserLearningService browser && browser.StorageError != "")
+{
+    <div class="empty" style="max-width:760px;margin:80px auto"><h1>Проверим локальное хранилище</h1><p>@browser.StorageError</p><button class="button outline" @onclick="Download">Скачать сохранённые данные</button>@if (!confirm) { <button class="button danger" @onclick="() => confirm = true">Сбросить данные</button> } else { <p>Все данные этой версии в браузере будут заменены учебными примерами.</p><button class="button danger" @onclick="Reset">Подтверждаю сброс</button><button class="button quiet" @onclick="() => confirm = false">Отмена</button> }</div>
+}
+else
+{
+    <Router AppAssembly="typeof(Root).Assembly">
+        <Found Context="routeData"><RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" /><FocusOnNavigate RouteData="routeData" Selector="h1" /></Found>
+        <NotFound><LayoutView Layout="typeof(MainLayout)"><div class="empty"><h1>Страница не найдена</h1><p>Проверь адрес страницы.</p><a class="button primary" href="">Вернуться к обучению</a></div></LayoutView></NotFound>
+    </Router>
+}
+@code {
+    private bool confirm;
+    private async Task Download() { await JS.InvokeVoidAsync("cursorStorage.download"); }
+    private async Task Reset() { await JS.InvokeVoidAsync("cursorStorage.reset"); Nav.NavigateTo(Nav.Uri, true); }
+}

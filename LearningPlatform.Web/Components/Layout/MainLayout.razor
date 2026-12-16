@@ -7,10 +7,10 @@
 <a href="#main" class="skip-link">К содержимому</a>
 <div class="app-shell">
     <aside class="sidebar">
-        <a href="/" class="brand"><span class="brand-mark">к.</span><span>курсор<small>учебное пространство</small></span></a>
+        <a href="" class="brand"><span class="brand-mark">к.</span><span>курсор<small>учебное пространство</small></span></a>
         <div class="nav-caption">МОЁ ОБУЧЕНИЕ</div>
         <nav aria-label="Основная навигация">
-            <NavLink href="/" Match="NavLinkMatch.All"><span>▦</span> Обзор</NavLink>
+            <NavLink href="" Match="NavLinkMatch.All"><span>▦</span> Обзор</NavLink>
             <NavLink href="catalog"><span>▤</span> Каталог курсов</NavLink>
             <NavLink href="progress"><span>↗</span> Мой прогресс</NavLink>
         </nav>
@@ -25,6 +25,7 @@
     </aside>
     <div class="workspace">
         <header class="topbar"><span class="breadcrumb">Платформа <span>/</span> Учебное пространство</span><div class="profile-picker"><span class="avatar">@Initial()</span><label for="active-profile" class="sr-only">Активный профиль</label><select id="active-profile" value="@Session.LearnerId" @onchange="Switch">@foreach (Learner learner in learners) { <option value="@learner.Id">@learner.Name</option> }</select></div></header>
+        @if (Store.UsesBrowserStorage) { <div class="browser-note" role="note">Онлайн-демонстрация · Прогресс и изменения сохраняются только в этом браузере. На другом устройстве данные будут отдельными.</div> }
         <main id="main">@Body</main>
         <footer><span>Курсор · Учись в своём темпе</span><span>C# / Blazor / .NET 8</span></footer>
     </div>
@@ -44,3 +45,4 @@
     private void ProfileChanged() { _ = InvokeAsync(async () => { try { await JS.InvokeVoidAsync("localStorage.setItem", "cursor-profile", Session.LearnerId.ToString()); StateHasChanged(); } catch (JSDisconnectedException) { } }); }
     public void Dispose() { Store.Changed -= Refresh; Session.Changed -= ProfileChanged; }
 }
+

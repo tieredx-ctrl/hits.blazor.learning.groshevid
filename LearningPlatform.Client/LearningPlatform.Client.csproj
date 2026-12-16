@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>LearningPlatform.Web</RootNamespace>
+    <PublishTrimmed>false</PublishTrimmed>
+    <BlazorEnableCompression>false</BlazorEnableCompression>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.31" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.31" PrivateAssets="all" />
+    <ProjectReference Include="../LearningPlatform.Core/LearningPlatform.Core.csproj" />
+    <RazorComponent Include="../LearningPlatform.Web/Components/**/*.razor" Exclude="../LearningPlatform.Web/Components/App.razor;../LearningPlatform.Web/Components/Routes.razor">
+      <Link>Components/%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </RazorComponent>
+    <Compile Include="../LearningPlatform.Web/Components/Shared/PlatformPage.cs" Link="Components/Shared/PlatformPage.cs" />
+    <Compile Include="../LearningPlatform.Web/Services/LearnerSession.cs" Link="Services/LearnerSession.cs" />
+    <Content Include="../LearningPlatform.Web/wwwroot/app.css" Link="wwwroot/app.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../LearningPlatform.Web/wwwroot/favicon.svg" Link="wwwroot/favicon.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

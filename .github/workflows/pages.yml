@@ -1,0 +1,39 @@
+name: Publish learning platform
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Check business logic
+        run: dotnet run --project LearningPlatform.Checks -c Release
+      - name: Publish browser application
+        run: dotnet publish LearningPlatform.Client -c Release -o artifacts/site
+      - name: Set GitHub Pages base path
+        shell: pwsh
+        run: |
+          $file = 'artifacts/site/wwwroot/index.html'
+          $html = [IO.File]::ReadAllText($file).Replace('<base href="/" />', '<base href="/hits.blazor.learning.groshevid/" />')
+          [IO.File]::WriteAllText($file, $html)
+          New-Item artifacts/site/wwwroot/.nojekyll -ItemType File
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: artifacts/site/wwwroot
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment

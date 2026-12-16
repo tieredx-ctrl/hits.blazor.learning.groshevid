@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Курсор — переход</title></head><body><p>Открываем страницу курса…</p><script>
+const base='/hits.blazor.learning.groshevid/';
+if(location.pathname.startsWith(base)){
+ const route='/'+location.pathname.slice(base.length)+location.search+location.hash;
+ location.replace(base+'?cursor-route='+encodeURIComponent(route));
+}else{document.body.textContent='Страница не найдена.';}
+</script></body></html>

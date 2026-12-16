@@ -4,6 +4,7 @@ public delegate void DataChangedHandler();
 
 public interface ILearningService
 {
+    bool UsesBrowserStorage { get; }
     event DataChangedHandler? Changed;
     PlatformData Read();
     int SaveCourse(Course course);
