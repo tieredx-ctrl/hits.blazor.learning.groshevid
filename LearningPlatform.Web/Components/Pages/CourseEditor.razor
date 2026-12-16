@@ -1,0 +1,22 @@
+@page "/editor/courses/new"
+@page "/editor/courses/{Id:int}"
+@inherits PlatformPage
+<PageTitle>Настройка курса — Курсор</PageTitle>
+<a href="editor" class="back-link">← Все курсы</a>
+<div class="page-heading"><div><div class="eyebrow">КОНСТРУКТОР КУРСА</div><h1>@(Id == 0 ? "Новый курс" : "Настройка курса")</h1><p>Название и программа — основа понятного обучения.</p></div></div>
+<Messages Error="@Error" Notice="@Notice" />
+@if (missing) { <div class="empty"><h2>Курс не найден</h2></div> }
+else {
+<div class="detail-grid"><section class="panel"><h2>Основная информация</h2><EditForm Model="model" OnValidSubmit="Save" FormName="course-editor"><DataAnnotationsValidator /><ValidationSummary /><div class="form-field"><label for="course-title">Название</label><InputText id="course-title" @bind-Value="model.Title" placeholder="Например, Основы C#" /></div><div class="form-field"><label for="course-description">Описание</label><InputTextArea id="course-description" @bind-Value="model.Description" rows="4" /></div><div class="form-pair"><div class="form-field"><label for="course-level">Уровень</label><InputSelect id="course-level" @bind-Value="model.Level">@foreach (CourseLevel level in Enum.GetValues<CourseLevel>()) { <option value="@level">@Labels.Level(level)</option> }</InputSelect></div><div class="form-field"><label for="course-color">Обложка</label><InputSelect id="course-color" @bind-Value="model.Color"><option value="blue">Синяя</option><option value="green">Зелёная</option><option value="orange">Тёплая</option></InputSelect></div></div><label class="checkbox-label"><InputCheckbox @bind-Value="model.IsPublished" />Опубликовать в каталоге</label><button class="button primary" type="submit">Сохранить курс</button></EditForm></section>
+<aside class="panel"><span class="eyebrow">КАК ЭТО РАБОТАЕТ</span><h2>Сначала структура</h2><p class="muted">Сохрани курс, затем добавь уроки и вопросы. Черновики видны только в редакторе.</p><p class="muted">После публикации материалы доступны в каталоге. Проходной результат теста — 70%.</p>@if (Id > 0) { <a href="@($"courses/{Id}")" class="text-link">Открыть страницу курса →</a> }</aside></div>
+@if (Id > 0) { <div class="section-heading"><h2>Уроки курса</h2><a href="@($"editor/courses/{Id}/lessons/new")" class="button outline">+ Добавить урок</a></div><section class="panel">@foreach (Lesson lesson in Data.Lessons.Where(l => l.CourseId == Id).OrderBy(l => l.Position)) { <div class="editor-row"><span class="lesson-number">@lesson.Position.ToString("D2")</span><div class="grow"><h3>@lesson.Title</h3><small class="muted">@lesson.Minutes мин</small></div><a href="@($"editor/lessons/{lesson.Id}")" class="button quiet">Изменить</a><DeleteButton OnDelete="() => DeleteLesson(lesson.Id)" /></div> }@if (!Data.Lessons.Any(l => l.CourseId == Id)) { <p class="muted">Добавь первый урок.</p> }</section><div class="section-heading"><h2>Итоговый тест</h2><a href="@($"editor/courses/{Id}/questions")" class="button outline">Управлять вопросами →</a></div><section class="panel"><p>Вопросов: @Data.Questions.Count(q => q.CourseId == Id). В каждом — три варианта и один правильный ответ.</p></section> }
+}
+@code {
+    [Parameter] public int Id { get; set; }
+    private Course model = new Course();
+    private bool missing;
+    protected override void OnParametersSet() { Reload(); model = Id == 0 ? new Course() : Data.Courses.Find(c => c.Id == Id) ?? new Course(); missing = Id > 0 && model.Id == 0; }
+    private void Save() { int id = 0; if (Run(() => id = Store.SaveCourse(model), "Курс сохранён.")) { if (Id == 0) Nav.NavigateTo($"editor/courses/{id}"); } }
+    private void DeleteLesson(int id) { Run(() => Store.DeleteLesson(id), "Урок удалён, прогресс обновлён."); }
+}
+

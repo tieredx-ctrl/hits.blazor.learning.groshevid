@@ -1,0 +1,15 @@
+<article class="course-card">
+    <a class="course-art @Course.Color" href="@($"courses/{Course.Id}")" aria-label="@($"Открыть курс {Course.Title}")"><span class="art-label">КУРС / @Course.Id.ToString("D2")</span><strong>@Symbol()</strong><span class="art-caption">@Course.Title</span><span class="art-circle"></span></a>
+    <div class="course-card-body"><div class="card-meta"><span class="pill">@Labels.Level(Course.Level)</span><span>@Lessons().Count урока · @Lessons().Sum(l => l.Minutes) мин</span></div><h3><a href="@($"courses/{Course.Id}")">@Course.Title</a></h3><p>@Course.Description</p>
+        @if (Enrolled) { <div class="progress-label"><span>Пройдено</span><strong>@Data.Progress(LearnerId, Course.Id)%</strong></div><progress max="100" value="@Data.Progress(LearnerId, Course.Id)"></progress> }
+        <a class="card-action" href="@($"courses/{Course.Id}")">@(Enrolled ? "Продолжить обучение" : "Посмотреть программу") <span>↗</span></a>
+    </div>
+</article>
+@code {
+    [Parameter, EditorRequired] public Course Course { get; set; } = null!;
+    [Parameter, EditorRequired] public PlatformData Data { get; set; } = null!;
+    [Parameter] public int LearnerId { get; set; }
+    private bool Enrolled { get { return Data.Enrollments.Exists(e => e.LearnerId == LearnerId && e.CourseId == Course.Id); } }
+    private List<Lesson> Lessons() { return Data.Lessons.FindAll(l => l.CourseId == Course.Id); }
+    private string Symbol() { return Course.Color == "green" ? "{ }" : Course.Color == "orange" ? "</>" : "C#"; }
+}

@@ -1,0 +1,46 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ILearningService Store
+@inject LearnerSession Session
+@inject IJSRuntime JS
+
+<a href="#main" class="skip-link">К содержимому</a>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a href="/" class="brand"><span class="brand-mark">к.</span><span>курсор<small>учебное пространство</small></span></a>
+        <div class="nav-caption">МОЁ ОБУЧЕНИЕ</div>
+        <nav aria-label="Основная навигация">
+            <NavLink href="/" Match="NavLinkMatch.All"><span>▦</span> Обзор</NavLink>
+            <NavLink href="catalog"><span>▤</span> Каталог курсов</NavLink>
+            <NavLink href="progress"><span>↗</span> Мой прогресс</NavLink>
+        </nav>
+        <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+        <nav aria-label="Управление">
+            <NavLink href="editor"><span>✎</span> Редактор курсов</NavLink>
+            <NavLink href="profiles"><span>◎</span> Профили</NavLink>
+            <NavLink href="about"><span>?</span> О проекте</NavLink>
+        </nav>
+        <div class="sidebar-note"><span class="tiny-tag">ШАГ ЗА ШАГОМ</span><p>Большие знания<br />начинаются с малого.</p><span class="note-dots">● ● ●</span></div>
+        <div class="sidebar-bottom"><span class="online-dot"></span> Учебный режим · Трек 3</div>
+    </aside>
+    <div class="workspace">
+        <header class="topbar"><span class="breadcrumb">Платформа <span>/</span> Учебное пространство</span><div class="profile-picker"><span class="avatar">@Initial()</span><label for="active-profile" class="sr-only">Активный профиль</label><select id="active-profile" value="@Session.LearnerId" @onchange="Switch">@foreach (Learner learner in learners) { <option value="@learner.Id">@learner.Name</option> }</select></div></header>
+        <main id="main">@Body</main>
+        <footer><span>Курсор · Учись в своём темпе</span><span>C# / Blazor / .NET 8</span></footer>
+    </div>
+</div>
+@code {
+    private List<Learner> learners = new List<Learner>();
+    protected override void OnInitialized() { learners = Store.Read().Learners; Store.Changed += Refresh; Session.Changed += ProfileChanged; }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        string? stored = await JS.InvokeAsync<string?>("localStorage.getItem", "cursor-profile");
+        if (int.TryParse(stored, out int id)) Session.Select(id);
+    }
+    private string Initial() { return learners.Find(l => l.Id == Session.LearnerId)?.Name.Substring(0, 1).ToUpper() ?? "С"; }
+    private void Switch(ChangeEventArgs args) { if (int.TryParse(args.Value?.ToString(), out int id)) Session.Select(id); }
+    private void Refresh() { _ = InvokeAsync(() => { learners = Store.Read().Learners; StateHasChanged(); }); }
+    private void ProfileChanged() { _ = InvokeAsync(async () => { try { await JS.InvokeVoidAsync("localStorage.setItem", "cursor-profile", Session.LearnerId.ToString()); StateHasChanged(); } catch (JSDisconnectedException) { } }); }
+    public void Dispose() { Store.Changed -= Refresh; Session.Changed -= ProfileChanged; }
+}

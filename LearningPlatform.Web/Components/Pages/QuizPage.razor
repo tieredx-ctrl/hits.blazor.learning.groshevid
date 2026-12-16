@@ -1,0 +1,32 @@
+@page "/courses/{Id:int}/quiz"
+@inherits PlatformPage
+<PageTitle>Проверка знаний — Курсор</PageTitle>
+<Messages Error="@Error" Notice="@Notice" />
+@if (Current == null || !Current.IsPublished) { <div class="empty"><h1>Курс недоступен</h1><a href="catalog">Вернуться в каталог</a></div> }
+else {
+    <a href="@($"courses/{Id}")" class="back-link">← @Current.Title</a>
+    <div class="page-heading"><div><div class="eyebrow">ПРОВЕРКА ЗНАНИЙ</div><h1>Покажи, чему научился</h1><p>Один правильный ответ в каждом вопросе. Для зачёта нужно не менее 70%.</p></div><span class="count-chip">@questions.Count вопросов</span></div>
+    @if (result != null) { <section class="result-banner @(result.Passed ? "passed" : "failed")"><div><span class="eyebrow">РЕЗУЛЬТАТ СОХРАНЁН</span><h2>@(result.Passed ? "Отлично, тест пройден!" : "Ещё немного практики — и получится")</h2><p>Правильных ответов: @result.CorrectCount из @result.Answers.Count. Попробовать снова можно в любое время.</p></div><strong>@result.Percent%</strong></section>
+        @foreach (AnswerResult answer in result.Answers) { <section class="panel answer-result"><span class="pill @(answer.IsCorrect ? "success-pill" : "error-pill")">@(answer.IsCorrect ? "Верно" : "Нужно повторить")</span><h3>@answer.Question</h3><p>Твой ответ: @answer.Selected</p>@if (!answer.IsCorrect) { <p><strong>Правильный ответ:</strong> @answer.Correct</p> }<p class="muted">@answer.Explanation</p></section> }
+        <div class="lesson-actions"><button class="button primary" @onclick="Restart">Пройти ещё раз</button><a href="progress" class="button outline">Мои результаты</a></div>
+    }
+    else if (questions.Count == 0) { <div class="empty"><h2>Тест ещё готовится</h2><p>Пока можно изучить уроки курса.</p></div> }
+    else { <div class="quiz-layout"><div>@for (int i = 0; i < questions.Count; i++) { Question question = questions[i]; <fieldset class="panel quiz-question"><legend><span class="question-num">@(i + 1)</span>@question.Text</legend>@for (int j = 0; j < 3; j++) { int option = j; <label class="quiz-option @(answers.GetValueOrDefault(question.Id, -1) == option ? "checked" : "")"><input type="radio" name="@($"q-{question.Id}")" checked="@(answers.GetValueOrDefault(question.Id, -1) == option)" @onchange="() => answers[question.Id] = option" />@question.GetOptions()[option]</label> }</fieldset> }</div><aside class="panel sticky-panel quiz-summary"><span class="eyebrow">ТВОЯ ПОПЫТКА</span><h2>@answers.Count / @questions.Count</h2><p class="muted">вопросов с ответом</p><progress max="@questions.Count" value="@answers.Count"></progress><p class="muted">Без таймера. Можно вернуться к любому вопросу до отправки.</p><button class="button primary wide" @onclick="Submit">Завершить тест</button></aside></div> }
+}
+@code {
+    [Parameter] public int Id { get; set; }
+    private Dictionary<int, int> answers = new Dictionary<int, int>();
+    private List<Question> questions = new List<Question>();
+    private QuizAttempt? result;
+    private int attemptLearner;
+    private Course? Current { get { return Data.Courses.Find(c => c.Id == Id); } }
+    protected override void OnParametersSet() { Restart(); }
+    protected override void OnAfterRender(bool firstRender) { if (attemptLearner != Session.LearnerId) { Restart(); StateHasChanged(); } }
+    private void Restart() { Reload(); questions = Data.Questions.FindAll(q => q.CourseId == Id); answers.Clear(); result = null; Error = ""; attemptLearner = Session.LearnerId; }
+    private void Submit()
+    {
+        if (attemptLearner != Session.LearnerId) { Restart(); Error = "Профиль изменился. Ответьте на вопросы для текущего профиля."; return; }
+        Run(() => result = Store.SubmitQuiz(attemptLearner, Id, answers, questions));
+    }
+}
+

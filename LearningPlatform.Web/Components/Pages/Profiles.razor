@@ -1,0 +1,12 @@
+@page "/profiles"
+@inherits PlatformPage
+<PageTitle>Профили — Курсор</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">У КАЖДОГО СВОЙ ПУТЬ</div><h1>Профили учащихся</h1><p>У каждого профиля — собственные курсы, прогресс и результаты тестов.</p></div></div>
+<div class="info-note">Это локальные учебные профили без пароля. Они нужны для демонстрации работы с пользователями, а не для ограничения доступа.</div><Messages Error="@Error" Notice="@Notice" />
+<div class="detail-grid"><section class="panel"><h2>Добавить профиль</h2><EditForm Model="model" OnValidSubmit="Add" FormName="profile-form"><DataAnnotationsValidator /><ValidationSummary /><div class="form-field"><label for="learner-name">Имя учащегося</label><InputText id="learner-name" @bind-Value="model.Name" placeholder="Например, Илья" /></div><button type="submit" class="button primary">Создать профиль</button></EditForm></section><section>@foreach (Learner learner in Data.Learners) { <article class="panel profile-row"><span class="avatar">@learner.Name.Substring(0, 1).ToUpper()</span><div class="grow"><h3>@learner.Name</h3><p class="muted">Курсов: @Data.Enrollments.Count(e => e.LearnerId == learner.Id)</p></div>@if (Session.LearnerId == learner.Id) { <span class="pill success-pill">Активен</span> } else { <button class="button outline" @onclick="() => Session.Select(learner.Id)">Выбрать</button> }<DeleteButton Warning="Удалить профиль и все его результаты?" OnDelete="() => Delete(learner.Id)" /></article> }</section></div>
+@code {
+    private Learner model = new Learner();
+    private void Add() { int id = 0; if (Run(() => id = Store.AddLearner(model.Name), "Профиль создан.")) { Session.Select(id); model = new Learner(); } }
+    private void Delete(int id) { Run(() => Store.DeleteLearner(id), "Профиль удалён."); }
+}
+

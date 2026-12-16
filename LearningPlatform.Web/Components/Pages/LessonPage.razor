@@ -1,0 +1,26 @@
+@page "/lessons/{Id:int}"
+@inherits PlatformPage
+<PageTitle>@(Current?.Title ?? "Урок") — Курсор</PageTitle>
+<Messages Error="@Error" Notice="@Notice" />
+@if (Current == null || Course?.IsPublished != true) { <div class="empty"><h1>Урок недоступен</h1><a href="catalog" class="button primary">Вернуться в каталог</a></div> }
+else {
+    <a href="@($"courses/{Current.CourseId}")" class="back-link">← @Course.Title</a>
+    <div class="lesson-layout"><article class="panel lesson-content"><div class="eyebrow">@Current.GetSummary()</div><h1>@Current.Title</h1><p class="lead">@Current.Description</p><div class="lesson-text">@Current.Content</div>
+        @if (!string.IsNullOrWhiteSpace(Current.PracticeQuestion)) { <section class="practice"><span class="eyebrow">ПОПРОБУЙ САМ</span><h3>@Current.PracticeQuestion</h3><div class="inline-form"><input aria-label="Ответ на практическое задание" @bind="practiceAnswer" placeholder="Твой ответ" /><button class="button outline" @onclick="CheckPractice">Проверить</button></div>@if (practiceResult != "") { <p role="status" class="@(practiceCorrect ? "good-text" : "bad-text")">@practiceResult</p> }</section> }
+        <div class="lesson-actions"><button class="button primary" @onclick="Complete" disabled="@Done">@(Done ? "✓ Урок пройден" : "Отметить урок пройденным")</button>@if (Next != null) { <a class="button quiet" href="@($"lessons/{Next.Id}")">Следующий урок →</a> } else { <a class="button quiet" href="@($"courses/{Current.CourseId}/quiz")">Перейти к тесту →</a> }</div>
+    </article><aside class="panel lesson-outline"><span class="eyebrow">СОДЕРЖАНИЕ КУРСА</span>@foreach (Lesson lesson in Siblings) { <a class="outline-row @(lesson.Id == Id ? "selected" : "")" href="@($"lessons/{lesson.Id}")"><span>@lesson.Position.ToString("D2")</span>@lesson.Title</a> }<div class="divider"></div><p class="muted">Практика помогает закрепить материал. Отметка о прохождении — твоя самооценка, тест проверит знания отдельно.</p></aside></div>
+}
+@code {
+    [Parameter] public int Id { get; set; }
+    private string practiceAnswer = "", practiceResult = "";
+    private bool practiceCorrect;
+    private Lesson? Current { get { return Data.Lessons.Find(l => l.Id == Id); } }
+    private Course? Course { get { return Data.Courses.Find(c => c.Id == Current?.CourseId); } }
+    private List<Lesson> Siblings { get { return Data.Lessons.Where(l => l.CourseId == Current?.CourseId).OrderBy(l => l.Position).ToList(); } }
+    private Lesson? Next { get { return Siblings.Find(l => l.Position > Current?.Position); } }
+    private bool Done { get { return Data.Enrollments.Find(e => e.CourseId == Current?.CourseId && e.LearnerId == Session.LearnerId)?.CompletedLessons.Contains(Id) == true; } }
+    protected override void OnParametersSet() { practiceAnswer = ""; practiceResult = ""; Error = ""; Notice = ""; }
+    private void Complete() { Run(() => Store.CompleteLesson(Session.LearnerId, Id), "Прогресс сохранён. Отличная работа!"); }
+    private void CheckPractice() { practiceCorrect = string.Equals(practiceAnswer.Trim(), Current?.PracticeAnswer.Trim(), StringComparison.OrdinalIgnoreCase); practiceResult = practiceCorrect ? "Верно! Можно двигаться дальше." : "Пока не совпало. Вернись к примеру в уроке и попробуй ещё раз."; }
+}
+

@@ -1,0 +1,20 @@
+@page "/"
+@inherits PlatformPage
+<PageTitle>Обзор — Курсор</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">ТВОЙ СЛЕДУЮЩИЙ ШАГ</div><h1>Хороший день, чтобы учиться<span class="blue-text">.</span></h1><p>Продолжай начатое или открой для себя что-то новое.</p></div><span class="date-chip">@DateTime.Now.ToString("dd.MM.yyyy")</span></div>
+<div class="dashboard-grid">
+    <section class="hero"><div class="hero-copy"><span class="hero-kicker">ЗНАНИЯ, КОТОРЫЕ ОСТАНУТСЯ С ТОБОЙ</span><h2>От первой строки<br />к своим проектам.</h2><p>Короткие уроки, понятная практика<br />и маленькие победы каждый день.</p><a href="catalog" class="button white">Выбрать курс <span>↗</span></a></div><div class="hero-illustration" aria-hidden="true"><div class="code-window"><div class="window-dots">● ● ●</div><span class="code-muted">// всё начинается здесь</span><div><span class="code-purple">while</span> (curious)</div><div>{</div><div class="indent">learn<span class="code-yellow">()</span>;</div><div class="indent">build<span class="code-yellow">()</span>;</div><div>}</div><span class="code-muted">// твой следующий шаг ↗</span></div><div class="floating-tag">+ новый навык</div><div class="orbit"></div></div></section>
+    <section class="goal-card"><div class="small-heading">МОЙ ПРОГРЕСС <span>↗</span></div><div class="goal-value">@CompletedLessons()<span> уроков</span></div><h3>Уже в твоём багаже</h3><p>Отмечай пройденные уроки и проверяй себя в конце курса.</p><a href="progress" class="text-link">К моим результатам →</a><div class="goal-lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+</div>
+<div class="stats-strip"><div><span class="stat-icon blue">▤</span><p><strong>@EnrolledCourses().Count</strong><span>курсов в обучении</span></p></div><div><span class="stat-icon green">✓</span><p><strong>@Data.Attempts.Count(a => a.LearnerId == Session.LearnerId && a.Passed)</strong><span>успешных попыток теста</span></p></div><div><span class="stat-icon orange">◷</span><p><strong>@StudyMinutes()</strong><span>минут пройденных уроков</span></p></div></div>
+<div class="section-heading"><div><h2>Продолжить обучение</h2><p>Твой прогресс сохраняется после каждого шага.</p></div><a href="catalog" class="text-link">Все курсы →</a></div>
+@if (EnrolledCourses().Count == 0) { <div class="empty"><h3>Пора начать первый курс</h3><p>Выбери тему в каталоге и нажми «Начать обучение».</p><a href="catalog" class="button primary">Открыть каталог</a></div> }
+else { <div class="course-grid">@foreach (Course course in EnrolledCourses()) { <CourseCard Course="course" Data="Data" LearnerId="Session.LearnerId" /> }</div> }
+<div class="section-heading"><div><h2>Найди свою следующую тему</h2><p>Три направления — одна понятная траектория.</p></div></div>
+<div class="topic-grid"><a href="catalog"><span class="topic-symbol">01</span><div><h3>Основа основ</h3><p>Типы, условия и методы</p></div><span>↗</span></a><a href="catalog"><span class="topic-symbol">02</span><div><h3>Думай объектами</h3><p>Классы и взаимодействие</p></div><span>↗</span></a><a href="catalog"><span class="topic-symbol">03</span><div><h3>Создавай интерфейсы</h3><p>Интерактивный Blazor</p></div><span>↗</span></a></div>
+@code {
+    private List<Course> EnrolledCourses() { return Data.Courses.FindAll(c => c.IsPublished && Data.Enrollments.Exists(e => e.LearnerId == Session.LearnerId && e.CourseId == c.Id)); }
+    private HashSet<int> CompletedIds() { return Data.Enrollments.Where(e => e.LearnerId == Session.LearnerId && Data.Courses.Any(c => c.Id == e.CourseId && c.IsPublished)).SelectMany(e => e.CompletedLessons).ToHashSet(); }
+    private int CompletedLessons() { return Data.Lessons.Count(l => CompletedIds().Contains(l.Id)); }
+    private int StudyMinutes() { return Data.Lessons.Where(l => CompletedIds().Contains(l.Id)).Sum(l => l.Minutes); }
+}

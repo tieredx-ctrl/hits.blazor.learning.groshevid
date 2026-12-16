@@ -1,0 +1,13 @@
+@page "/catalog"
+@inherits PlatformPage
+<PageTitle>Каталог курсов — Курсор</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">УЧИСЬ В СВОЁМ ТЕМПЕ</div><h1>Каталог курсов</h1><p>Теория, которая превращается в практику.</p></div><span class="count-chip">@Filtered().Count курсов</span></div>
+<div class="filters"><label class="search-field"><span>⌕</span><input aria-label="Поиск курса" placeholder="Найти курс по названию или описанию" @bind="search" @bind:event="oninput" /></label><label class="sr-only" for="level-filter">Уровень курса</label><select id="level-filter" @bind="level"><option value="">Все уровни</option><option value="Beginner">Начальный</option><option value="Intermediate">Средний</option><option value="Advanced">Продвинутый</option></select><button class="button quiet" @onclick="Reset">Сбросить</button></div>
+@if (Filtered().Count == 0) { <div class="empty"><h2>Курсы не найдены</h2><p>Попробуй другой запрос или сбрось фильтры.</p></div> }
+else { <div class="course-grid">@foreach (Course course in Filtered()) { <CourseCard Course="course" Data="Data" LearnerId="Session.LearnerId" /> }</div> }
+@code {
+    private string search = "", level = "";
+    private List<Course> Filtered() { return Data.Courses.FindAll(c => c.IsPublished && (level == "" || c.Level.ToString() == level) && (c.Title.Contains(search, StringComparison.OrdinalIgnoreCase) || c.Description.Contains(search, StringComparison.OrdinalIgnoreCase))); }
+    private void Reset() { search = ""; level = ""; }
+}
+

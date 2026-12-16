@@ -1,0 +1,17 @@
+@page "/editor/courses/{CourseId:int}/lessons/new"
+@page "/editor/lessons/{Id:int}"
+@inherits PlatformPage
+<PageTitle>Редактор урока — Курсор</PageTitle>
+<a href="@($"editor/courses/{model.CourseId}")" class="back-link">← К программе курса</a>
+<div class="page-heading"><div><div class="eyebrow">СОДЕРЖАНИЕ УРОКА</div><h1>@(Id == 0 ? "Новый урок" : "Редактор урока")</h1><p>Объяснение, пример и небольшое практическое задание.</p></div></div><Messages Error="@Error" Notice="@Notice" />
+@if (missing) { <div class="empty"><h2>Урок или курс не найден</h2></div> }
+else { <EditForm Model="model" OnValidSubmit="Save" FormName="lesson-editor" class="panel editor-form"><DataAnnotationsValidator /><ValidationSummary /><div class="form-field"><label for="lesson-title">Название</label><InputText id="lesson-title" @bind-Value="model.Title" /></div><div class="form-field"><label for="lesson-description">Краткое описание</label><InputTextArea id="lesson-description" @bind-Value="model.Description" rows="2" /></div><div class="form-field"><label for="lesson-duration">Длительность, минут</label><InputNumber id="lesson-duration" @bind-Value="model.Minutes" /></div><div class="form-field"><label for="lesson-content">Содержание урока</label><InputTextArea id="lesson-content" class="code-input" @bind-Value="model.Content" rows="16" /><small>Обычный текст и примеры кода. Переносы строк сохранятся; HTML не выполняется.</small></div><div class="divider"></div><h2>Практика внутри урока</h2><p class="muted">Необязательно. Заполни оба поля или оставь оба пустыми.</p><div class="form-field"><label for="practice-question">Вопрос с коротким ответом</label><InputText id="practice-question" @bind-Value="model.PracticeQuestion" /></div><div class="form-field"><label for="practice-answer">Правильный ответ</label><InputText id="practice-answer" @bind-Value="model.PracticeAnswer" /></div><button type="submit" class="button primary">Сохранить урок</button></EditForm> }
+@code {
+    [Parameter] public int CourseId { get; set; }
+    [Parameter] public int Id { get; set; }
+    private Lesson model = new Lesson();
+    private bool missing;
+    protected override void OnParametersSet() { Reload(); model = Id == 0 ? new Lesson { CourseId = CourseId } : Data.Lessons.Find(l => l.Id == Id) ?? new Lesson(); missing = !Data.Courses.Exists(c => c.Id == model.CourseId) || (Id > 0 && model.Id == 0); }
+    private void Save() { if (Run(() => Store.SaveLesson(model))) Nav.NavigateTo($"editor/courses/{model.CourseId}"); }
+}
+

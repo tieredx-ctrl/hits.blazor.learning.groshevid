@@ -1,0 +1,10 @@
+@page "/editor"
+@inherits PlatformPage
+<PageTitle>Редактор курсов — Курсор</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">МАСТЕРСКАЯ ЗНАНИЙ</div><h1>Редактор курсов</h1><p>Создавай программу, добавляй уроки и проверяй знания.</p></div><a href="editor/courses/new" class="button primary">+ Новый курс</a></div>
+<div class="info-note">Учебный режим: редактор открыт для демонстрации. Профили разделяют прогресс, но не являются авторизацией.</div>
+<Messages Error="@Error" Notice="@Notice" />
+<div class="editor-list">@foreach (Course course in Data.Courses) { <article class="panel editor-row"><div class="mini-art @course.Color">@(course.Color == "green" ? "{ }" : course.Color == "orange" ? "</>" : "C#")</div><div class="grow"><span class="pill @(course.IsPublished ? "success-pill" : "")">@(course.IsPublished ? "Опубликован" : "Черновик")</span><h2>@course.Title</h2><p class="muted">@Data.Lessons.Count(l => l.CourseId == course.Id) урока · @Data.Questions.Count(q => q.CourseId == course.Id) вопроса</p></div><div class="row-actions"><a class="button outline" href="@($"editor/courses/{course.Id}")">Редактировать</a><DeleteButton Warning="Удалятся курс, уроки и результаты его прохождения." OnDelete="() => Delete(course.Id)" /></div></article> }</div>
+@if (Data.Courses.Count == 0) { <div class="empty"><h2>Пока нет курсов</h2><p>Создай первый курс и добавь к нему уроки.</p></div> }
+@code { private void Delete(int id) { Run(() => Store.DeleteCourse(id), "Курс и связанные данные удалены."); } }
+

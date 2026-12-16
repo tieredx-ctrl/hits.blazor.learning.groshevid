@@ -1,0 +1,14 @@
+@page "/progress"
+@inherits PlatformPage
+<PageTitle>Мой прогресс — Курсор</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">КАЖДЫЙ ШАГ ИМЕЕТ ЗНАЧЕНИЕ</div><h1>Мой прогресс</h1><p>Пройденные уроки и история всех попыток тестирования.</p></div></div>
+<div class="progress-courses">@foreach (Enrollment enrollment in Data.Enrollments.Where(e => e.LearnerId == Session.LearnerId)) { Course? course = Data.Courses.Find(c => c.Id == enrollment.CourseId); if (course != null) { int progress = Data.Progress(Session.LearnerId, course.Id); <section class="panel progress-course"><div><span class="pill">@Labels.Level(course.Level)</span><h2>@course.Title</h2><p class="muted">@(course.IsPublished ? "Доступен для прохождения" : "Временно снят с публикации")</p></div><div><div class="progress-label"><span>Уроки</span><strong>@progress%</strong></div><progress max="100" value="@progress"></progress><p class="muted">Лучший тест: @Best(course.Id)</p></div><a class="button outline" href="@($"courses/{course.Id}")">Открыть →</a></section> } }</div>
+@if (!Data.Enrollments.Any(e => e.LearnerId == Session.LearnerId)) { <div class="empty"><h2>Здесь появится твой прогресс</h2><a href="catalog" class="button primary">Выбрать курс</a></div> }
+<div class="section-heading"><h2>История тестов</h2><span class="count-chip">@Attempts.Count попыток</span></div>
+@if (Attempts.Count == 0) { <div class="panel"><p class="muted">Пока нет попыток. Тест находится в конце программы каждого курса.</p></div> }
+else { <div class="table-scroll panel"><table><thead><tr><th>Курс</th><th>Дата</th><th>Верных ответов</th><th>Результат</th><th></th></tr></thead><tbody>@foreach (QuizAttempt attempt in Attempts) { <tr><td>@Data.Courses.Find(c => c.Id == attempt.CourseId)?.Title</td><td>@attempt.SubmittedAt.ToString("dd.MM.yyyy HH:mm")</td><td>@attempt.CorrectCount / @attempt.Answers.Count</td><td><span class="pill @(attempt.Passed ? "success-pill" : "error-pill")">@attempt.Percent% · @(attempt.Passed ? "Зачёт" : "Повторить")</span></td><td><button class="button quiet" @onclick="() => selectedId = selectedId == attempt.Id ? 0 : attempt.Id">@(selectedId == attempt.Id ? "Скрыть" : "Разбор")</button></td></tr>@if (selectedId == attempt.Id) { <tr><td colspan="5">@foreach (AnswerResult answer in attempt.Answers) { <div class="history-answer"><strong>@(answer.IsCorrect ? "✓" : "×") @answer.Question</strong><p>Твой ответ: @answer.Selected · Правильный: @answer.Correct</p><small>@answer.Explanation</small></div> }</td></tr> } }</tbody></table></div> }
+@code {
+    private int selectedId;
+    private List<QuizAttempt> Attempts { get { return Data.Attempts.Where(a => a.LearnerId == Session.LearnerId).OrderByDescending(a => a.SubmittedAt).ToList(); } }
+    private string Best(int courseId) { List<QuizAttempt> attempts = Attempts.FindAll(a => a.CourseId == courseId); return attempts.Count == 0 ? "ещё не пройден" : attempts.Max(a => a.Percent) + "%"; }
+}

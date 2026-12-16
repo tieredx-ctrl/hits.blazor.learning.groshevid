@@ -1,0 +1,9 @@
+@if (!confirm) { <button type="button" class="button danger quiet" @onclick="() => confirm = true">@Label</button> }
+else { <span class="delete-confirm" role="group" aria-label="Подтверждение удаления"><span>@Warning</span><button type="button" class="button danger" @onclick="Delete">Да, удалить</button><button type="button" class="button quiet" @onclick="() => confirm = false">Отмена</button></span> }
+@code {
+    [Parameter] public string Label { get; set; } = "Удалить";
+    [Parameter] public string Warning { get; set; } = "Удалить безвозвратно?";
+    [Parameter] public EventCallback OnDelete { get; set; }
+    private bool confirm;
+    private async Task Delete() { confirm = false; await OnDelete.InvokeAsync(); }
+}

@@ -1,0 +1,19 @@
+@page "/editor/courses/{Id:int}/questions"
+@inherits PlatformPage
+<PageTitle>Конструктор теста — Курсор</PageTitle>
+<a href="@($"editor/courses/{Id}")" class="back-link">← К настройке курса</a>
+<div class="page-heading"><div><div class="eyebrow">ПРОВЕРКА ЗНАНИЙ</div><h1>Конструктор теста</h1><p>Три варианта ответа, один правильный. Добавь объяснение для разбора.</p></div></div><Messages Error="@Error" Notice="@Notice" />
+@if (!Data.Courses.Exists(c => c.Id == Id)) { <div class="empty"><h2>Курс не найден</h2></div> }
+else { <div class="detail-grid"><section class="panel"><h2>@(model.Id == 0 ? "Новый вопрос" : "Изменить вопрос")</h2><EditForm Model="model" OnValidSubmit="Save" FormName="question-editor" @key="formKey"><DataAnnotationsValidator /><ValidationSummary /><div class="form-field"><label for="question-text">Вопрос</label><InputTextArea id="question-text" @bind-Value="model.Text" rows="3" /></div><div class="form-field"><label for="option-one">Вариант 1</label><InputText id="option-one" @bind-Value="model.Option1" /></div><div class="form-field"><label for="option-two">Вариант 2</label><InputText id="option-two" @bind-Value="model.Option2" /></div><div class="form-field"><label for="option-three">Вариант 3</label><InputText id="option-three" @bind-Value="model.Option3" /></div><div class="form-field"><label for="correct-index">Правильный вариант</label><InputSelect id="correct-index" @bind-Value="model.CorrectIndex"><option value="0">Вариант 1</option><option value="1">Вариант 2</option><option value="2">Вариант 3</option></InputSelect></div><div class="form-field"><label for="question-explanation">Объяснение правильного ответа</label><InputTextArea id="question-explanation" @bind-Value="model.Explanation" rows="3" /></div><div class="row-actions"><button class="button primary" type="submit">Сохранить вопрос</button><button class="button quiet" type="button" @onclick="NewQuestion">Сбросить форму</button></div></EditForm></section><section><div class="section-heading"><h2>Вопросы (@Questions.Count)</h2></div>@foreach (Question question in Questions) { <article class="panel question-editor-card" @key="question.Id"><h3>@question.Text</h3><p class="muted">Ответ: @question.GetOptions()[question.CorrectIndex]</p><div class="row-actions"><button class="button quiet" @onclick="() => Edit(question)">Изменить</button><DeleteButton OnDelete="() => Delete(question.Id)" /></div></article> }@if (Questions.Count == 0) { <div class="panel"><p class="muted">Добавь первый вопрос в форме слева.</p></div> }</section></div> }
+@code {
+    [Parameter] public int Id { get; set; }
+    private Question model = new Question();
+    private int formKey;
+    private List<Question> Questions { get { return Data.Questions.FindAll(q => q.CourseId == Id); } }
+    protected override void OnParametersSet() { NewQuestion(); }
+    private void NewQuestion() { model = new Question { CourseId = Id }; formKey++; }
+    private void Edit(Question question) { model = System.Text.Json.JsonSerializer.Deserialize<Question>(System.Text.Json.JsonSerializer.Serialize(question))!; formKey++; }
+    private void Save() { if (Run(() => Store.SaveQuestion(model), "Вопрос сохранён.")) NewQuestion(); }
+    private void Delete(int id) { if (Run(() => Store.DeleteQuestion(id), "Вопрос удалён. История прошлых попыток сохранена.")) { if (model.Id == id) NewQuestion(); } }
+}
+

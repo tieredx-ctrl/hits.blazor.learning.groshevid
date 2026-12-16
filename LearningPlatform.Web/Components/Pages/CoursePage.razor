@@ -1,0 +1,21 @@
+@page "/courses/{Id:int}"
+@inherits PlatformPage
+<PageTitle>@(Current?.Title ?? "Курс не найден") — Курсор</PageTitle>
+<Messages Error="@Error" Notice="@Notice" />
+@if (Current == null || !Current.IsPublished) { <div class="empty"><h1>Курс недоступен</h1><p>Курс удалён или ещё не опубликован.</p><a href="catalog" class="button primary">В каталог</a></div> }
+else {
+    <a href="catalog" class="back-link">← Каталог курсов</a>
+    <section class="course-banner @Current.Color"><div><span class="pill">@Current.GetSummary()</span><h1>@Current.Title</h1><p>@Current.Description</p><div class="banner-meta">@Lessons.Count урока <span>·</span> @Lessons.Sum(l => l.Minutes) минут <span>·</span> Практика и итоговый тест</div></div><strong aria-hidden="true">@(Current.Color == "green" ? "{ }" : Current.Color == "orange" ? "</>" : "C#")</strong></section>
+    <div class="detail-grid"><section class="panel"><div class="section-heading"><div><h2>Программа курса</h2><p>Проходи уроки последовательно или выбирай нужную тему.</p></div><span class="count-chip">@Data.Progress(Session.LearnerId, Id)%</span></div><progress max="100" value="@Data.Progress(Session.LearnerId, Id)"></progress>
+        @foreach (Lesson lesson in Lessons) { bool done = Enrollment?.CompletedLessons.Contains(lesson.Id) == true; <a class="lesson-row" href="@($"lessons/{lesson.Id}")"><span class="lesson-number @(done ? "done" : "")">@(done ? "✓" : lesson.Position.ToString("D2"))</span><div><h3>@lesson.Title</h3><p>@lesson.Description</p><small>@lesson.GetSummary()</small></div><span>→</span></a> }
+        @if (Lessons.Count == 0) { <p class="muted">Программа скоро появится.</p> }
+    </section><aside><section class="panel sticky-panel"><span class="eyebrow">ТВОЁ ОБУЧЕНИЕ</span><h2>@(Enrollment == null ? "Начнём?" : "Ты на верном пути")</h2><p class="muted">Уроки и результаты сохраняются для выбранного профиля.</p><button class="button primary wide" @onclick="Start" disabled="@(Lessons.Count == 0)">@(Enrollment == null ? "Начать обучение" : "Продолжить курс") →</button><div class="divider"></div><h3>Проверка знаний</h3><p class="muted">@Data.Questions.Count(q => q.CourseId == Id) вопроса · проходной результат 70%</p>@if (Data.Questions.Any(q => q.CourseId == Id)) { <a href="@($"courses/{Id}/quiz")" class="button outline wide">Пройти тест</a> } else { <span class="muted">Тест пока не добавлен.</span> }</section></aside></div>
+}
+@code {
+    [Parameter] public int Id { get; set; }
+    private Course? Current { get { return Data.Courses.Find(c => c.Id == Id); } }
+    private List<Lesson> Lessons { get { return Data.Lessons.Where(l => l.CourseId == Id).OrderBy(l => l.Position).ToList(); } }
+    private Enrollment? Enrollment { get { return Data.Enrollments.Find(e => e.CourseId == Id && e.LearnerId == Session.LearnerId); } }
+    private void Start() { if (Run(() => Store.Enroll(Session.LearnerId, Id))) { Lesson? lesson = Lessons.Find(l => !Enrollment!.CompletedLessons.Contains(l.Id)) ?? Lessons.FirstOrDefault(); if (lesson != null) Nav.NavigateTo($"lessons/{lesson.Id}"); } }
+}
+
