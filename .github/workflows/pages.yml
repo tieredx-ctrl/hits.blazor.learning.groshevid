@@ -32,8 +32,8 @@ jobs:
           $html = [IO.File]::ReadAllText($file).Replace('<base href="/" />', '<base href="/hits.blazor.learning.groshevid/" />')
           [IO.File]::WriteAllText($file, $html)
           New-Item artifacts/site/wwwroot/.nojekyll -ItemType File
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: artifacts/site/wwwroot
-      - uses: actions/deploy-pages@v5.0.1
+      - uses: actions/deploy-pages@v4
         id: deployment
